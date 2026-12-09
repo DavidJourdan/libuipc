@@ -19,7 +19,8 @@ record it here in the same commit.**
 3. **Minimal diffs**: make the smallest change that achieves the goal;
    reuse the project's existing algorithm/utility code instead of
    introducing parallel implementations; no opportunistic refactors,
-   renames, or cleanups outside the task's scope.
+   renames, or cleanups outside the task's scope. Discard broad changes whose
+   demonstrated benefit does not justify their scope.
 4. **Keep agent_docs current in the same change.** Any update that changes
    structure, workflow, conventions, build, or behavior must update the
    matching doc (and `handoff.md` / `09-known-issues-and-roadmap.md` when
@@ -93,6 +94,14 @@ record it here in the same commit.**
 
 ## CUDA backend
 
+- **Keep community performance standards independent of a particular computer
+  or GPU model.** Version portable workloads and metrics, offer small/standard/
+  stress sizes, and record hardware as measurement metadata. Compare revisions
+  on the same machine and configuration; any regression allowance belongs to
+  that runner. Retain device-specific historical data as labeled experiments,
+  never as project-wide requirements or universal time limits. (Set 2026-10-24;
+  implementation requested 2026-10-28.)
+
 9. **Raw kernels only**: business GPU code is written as named
    `__global__` functions with `<<<>>>` launches — no lambda kernels, no
    ParallelFor-style wrappers.
@@ -144,10 +153,39 @@ record it here in the same commit.**
     concurrency/synchronization defect (for example, lost contributions, data
     races, missing synchronization, out-of-bounds access or uninitialized reads).
     Do not add sorting, fixed-order reductions or serialization merely to obtain
-    bitwise reproducibility without an explicit requirement. (Set and clarified
-    2026-09-11.)
+    bitwise reproducibility without an explicit requirement. For a suspected
+    race, trace how the competing accesses affect the solver's decisions or
+    outputs. Identify a concrete correctness or performance consequence from
+    code analysis or a reproducer before changing the hot path or treating the
+    finding as a merge blocker. (Set 2026-09-11 and refined 2026-11-25.)
+
+## Constitution differentiation
+
+- A new constitution must deliver its energy, state gradient, and state
+  Hessian together with the corresponding differentiable implementation.
+  List the physical parameters and reference geometry it differentiates.
+  Derive parameter products from the implemented forward equations, and
+  accumulate them through the existing coupled frame adjoint.
+- A history-dependent constitution must also record the state used by the
+  converged forward equations and differentiate its state update across
+  frames. A forward Hessian or a parameter binding alone is not adjoint
+  support. Add local derivative checks and at least one end-to-end
+  finite-difference test on converged forward trajectories before declaring
+  support.
+- CUDA initialization must reject unsupported selected `diff/` bindings.
+  Keep the model-specific support rules in `src/backends/cuda/diff_sim/`
+  aligned with the derivative implementation. A valid binding with no
+  selected components or a legitimate zero gradient must not be rejected.
 
 ## Task-scoped (recorded for context, not general policy)
+
+- 2026-11-29 local differentiable port: build an incremental, testable
+  history on `diff-port-incremental` from upstream main. Do not merge the
+  differentiable fork or push any branch, tag, PR, or examples; the owner
+  will publish the result. Use the fork as a comparison, not an accuracy
+    oracle. Keep ordinary forward execution independent of tape recording.
+    For the Baraff-Witkin membrane use the differentiable fork's first-edge
+    rest coordinates in both directions, without a legacy-frame switch.
 
 - 2026-10-03 audit follow-up: prioritize the fourth proposed stage, a matching
   source/runtime performance baseline followed by measured optimizations. Defer

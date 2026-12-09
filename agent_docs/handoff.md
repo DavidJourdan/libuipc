@@ -65,6 +65,96 @@
 > unchanged and still covered by sim case 94 and `fem_export`.
 > Local clang-format is 19 vs CI's 18. Open questions are collected in the
 > untracked summary file `FEM_DATA_EXPORT_SUMMARY.md` at the repo root.
+> **PR #527 CI follow-up (2026-11-29).** `FrameHistory` uses `std::vector`
+> for host frame ranges to compile with CUDA 12.8 and MSVC 14.44.
+> Return-dependent Python lifetime policies check the result before running
+> on pybind11 3.1.0, so `uipc.view` reports invalid arguments as `TypeError`.
+> The Linux internal CUDA test fixtures report zero coordinates for their
+> synthetic linear systems through the current-DOF interface.
+
+> **Local differentiable port (2026-11-29).** On `diff-port-incremental`,
+> see the [commit map and validation gates](diff-port-incremental.md).
+> The owner handles publication. Do not push this branch.
+
+> **PR #519**. Keep the stride-aware mesh factories and ABD conversions.
+> Raw span consumers check contiguity and alignment; batched in-place
+> `Transform.apply_to` follows the caller's writable view.
+
+> **XMake dependency compatibility (2026-11-28)**. The shared flag helper
+> includes magic_enum's separate bitwise header when available.
+
+> **Python and Blender audit follow-up (2026-11-28)**. Borrowed collection
+> facades retain their native owners. The addon fingerprints the assigned
+> Action slot, handles winding per outer solid and preserves cavities, and
+> reads final worker status after observing process exit. MeshDoctor checks
+> FEM inputs and supports headless CLI operation.
+
+> **Solver and recovery audit follow-up (2026-11-28)**. The restart control
+> compares the next step after a fresh-engine restore against continuous
+> simulation. Point/plane, point/triangle and edge/edge AL contacts matched at
+> frames 4 and 8. Old AL dumps without the required history report failure.
+> BDF2 free flight and strict-limit error reporting are covered for both
+> body families and both contact pipelines, respectively.
+
+> **File I/O audit follow-up (2026-11-28)**. URDF geometry offsets are applied
+> once in their own link frames. Optional visuals fall back to collision display,
+> and meshless endpoints use ID `-1`. OBJ line records preserve consecutive
+> segments. MSH exports use Gmsh simplex types, and Python mesh writing accepts
+> `filename=` and `sc=`. OpenUSD stage opening reports a missing file immediately.
+
+> **Geometry and material audit follow-up (2026-11-28)**. Outward face labels
+> survive relabeling, motor targets use local axes, and a shell reassigned
+> to solid ABD uses the solid body-force integral. For plastic bending,
+> the isolated hinge checks the residual against the achieved peak angle
+> minus the yield angle, including the below-yield elastic control.
+
+> **Build and release audit follow-up (2026-11-28)**. Source builds require
+> pybind11 2.12 or newer. The post-build helper validates its staging path
+> before cleanup. Wheel matrix jobs distinguish tag and release events.
+> Manual hotfix dispatch retries a selected release in its original workflow.
+> Documentation builds include public-header changes and fork PR validation.
+> Sample 20 advances once per running GUI callback (samples `2c5d0f6`).
+
+> **Tetrahedral geometry (2026-11-28)**. Region splitting preserves instance
+> attributes and remaps triangle parent IDs. Merging offsets existing parent
+> IDs into the combined cell table. Tetrahedralization uses shell-local
+> origins for its signed boundary-volume check, including cavity boundaries.
+
+> **Triangle surface closure**. The solid ABD volume path now checks every
+> undirected triangle edge for exactly two occurrences. Samples `20045cb`
+> removes a double-sided sheet from `thumb_distal.obj` and closes a gap in
+> `thumb_tip.obj`. All 17 imported collision meshes pass the edge check.
+> The thumb links use their URDF inertias because their closed components
+> overlap. Sample 45 passed 500 frames, and sample 52 passed the four-finger
+> grasp and release checks in two independent 500-frame runs.
+
+> **Python geometry inputs and ABD batches (2026-11-28)**. Mesh factories
+> honor vertex and topology strides. Batched ABD pose and velocity conversion
+> preserves the scalar API's matrix orientation and translation column.
+
+> **Python read-only bindings (2026-11-28)**. Vector and matrix attribute views
+> now reject NumPy assignment, and UID lookup fields reject reassignment.
+> Use `uipc.view(slot)` to write a numeric attribute with copy-on-write.
+
+> **Opt-in preconditioner reuse (2026-11-18)**: `linear_system/keep_preconditioner`
+> (default 0) lets every odd Newton iteration from the third on keep the
+> previous iteration's preconditioner on the standard IPC pipeline. It is off
+> by default: PCG measures its relative tolerance in the norm of its
+> preconditioner, so a one-step-old preconditioner changes the stopping
+> threshold and can end PCG and Newton early, losing momentum (doc 05,
+> doc 08). With the key at 0 every iteration assembles its preconditioners,
+> as before. Tests: `preconditioner_reuse.cu` (which iterations keep, the
+> default and the opt-in, a kept preconditioner preserving the PCG tolerance)
+> and the scene-config schema tests.
+
+> **Linux wheel repository bootstrap (2026-11-11)**: `CIBW_BEFORE_ALL` clears
+> metadata and refreshes OS repositories before installing build tools, with
+> three attempts and 10/20-second backoff. CUDA repositories are disabled only
+> for those `yum` commands; the pinned image and CUDA compilation settings are
+> unchanged. Required AlmaLinux repositories stay enabled and permanent failure
+> stops the job before vcpkg initialization. Fault injection verified recovery
+> after two metadata failures and nonzero exit after three persistent failures;
+> the original command failed on the first transient error.
 
 > **Issue #504 / PR #505 regression coverage (2026-11-05)**: PR #505 was
 > merged into main as `b116f19b`; issue #504 is closed. The follow-up native
@@ -103,6 +193,92 @@
 > `d_hat` apart, tilted pose, gravity off): unpatched main aborts in the first
 > `advance()` 3/3, patched passes 3/3; `test_contact_fd.py` 42/42 before and
 > after.
+
+> **MAS correctness follow-up (2026-10-29)**: rechecked aligned hierarchy
+> offsets, unique row writers, convergence guards and same-stream consumption.
+> Expanded the actual-kernel probe to change matrices/residuals while reusing
+> the output and captured graph, including skip/resume and zero-input cases;
+> before/after comparisons and independent dense references passed. Memcheck,
+> racecheck and initcheck reported no errors/hazards in this isolated probe.
+> Both frozen backends completed/converged for 60 MAS-bunny frames in each
+> graph mode 0/1/2 (360 total), with actual capture confirmed for modes 1/2.
+> Production code/binaries are unchanged; this is additional single-environment
+> evidence, not a universal guarantee. The existing case 86 failure remains.
+> See [the follow-up record](performance/2026-10-28-mas-local-solve.md#correctness-follow-up-2026-10-29).
+
+> **MAS local-solve optimization (2026-10-28)**: each cluster row already has a
+> single writer after its CUB reduction. Assign the resulting `float3` directly
+> and remove the preceding `multi_level_Z` clear. This removes one launch per
+> MAS application and three atomics per row, retaining multi-writer coarse
+> residual atomics, existing reductions, precision, partitions and solver/material
+> settings. Rejected inversion-layout experiments were confined to ignored
+> probes; no inversion code changed. See
+> [the scoped evidence record](performance/2026-10-28-mas-local-solve.md).
+>
+> CUDA-event probes measured 23–30% lower clear-plus-local-solve cost for
+> 3–512 clusters; paired stage profiles measured 1.35% lower MAS-bunny FusedPCG
+> time. Three full-window fresh-process runs per version gave 75.065 to 74.650
+> ms/frame (-0.55%) for MAS bunny. Case2, wall/cloth and the pure-ABD control
+> remained within repeat variation; no broad frame-rate claim is made. All
+> 24 throughput runs completed/converged with stable pre/post fingerprints.
+> Hardware details belong only to this experiment's metadata.
+>
+> Validation: exact before/after local results and independent dense references;
+> complete overwrite and converged-skip probes; memcheck zero errors and
+> racecheck zero hazards. CPU common/core/geometry passed, CUDA backend passed
+> 27 cases / 805 assertions, sanity checking 3 / 100, regression 1 / 4, and
+> 67 repository script tests passed. **The full simulation aggregate is not
+> fully green:** both before and after backends pass 94/95 cases and
+> 14211/14213 assertions. Case 86 stress-plastic bending fails two residual-angle
+> thresholds (about 0.03314 rad versus 0.05); it uses diagonal preconditioning
+> and also fails in isolation with the frozen before backend. No test threshold
+> or constitutive change was folded into this performance task; doc 09 tracks
+> the existing failure for separate investigation.
+>
+> Release build and uninstall-first installation succeeded in the selected
+> build environment and default CPython 3.12. Installed MAS/cloth GPU smoke
+> runs passed. Installed/backend build SHA-256 is
+> `30c01f5ea7117645496f5420b7138ee5bee0f9ba49695a31529a0569cc8ae251`.
+> Local evidence/snapshots are under `output/perf-2026-10-28/`; the samples
+> gitlink remains `77f4341`. Nsight hardware counters were unavailable, so the
+> record explicitly distinguishes CUDA-event timing from counter attribution.
+
+> **Community benchmark policy and runnable samples (2026-10-28)**: workload
+> definitions, metrics and reproduction commands are portable; GPU/CPU/driver
+> details are result metadata. Removed the designation of historical desktop
+> measurements as the project's current reference from the README, benchmark
+> guide, agent docs and GPU skill. Historical evidence retains its original
+> values and environment. New comparisons use repeated before/after runs on
+> the same machine with fixed inputs/settings; no universal GPU model or
+> absolute time gate is introduced. The existing `uipc.profile` baseline/check
+> tools remain separate from registry JSON and are documented accordingly.
+>
+> Root registry now has small/standard/stress tiers. The small workload uses
+> sample 95 at resolution 8 (243 vertices / 384 triangles), 30 frames; existing
+> scene parameters and sample 95's default resolution remain unchanged.
+> `--quick` means three frames, not reduced mesh size or memory consumption.
+> Samples/main `77f4341` restores shared headless reporting from historical
+> `8701983`, including sample 6's viewer-free path, adds sample 95 reporting,
+> and ensures samples 89/93 read final observables at the requested last frame.
+> The parent gitlink follows the pushed samples commit.
+>
+> `scripts/run_benchmark.py validate` checks actual declared files and Python
+> syntax without importing GPU dependencies. Repository Contracts initializes
+> only the pinned samples submodule and runs this check. Runtime results must
+> contain the requested completed frame sequence and finite non-negative times;
+> missing/malformed results fail even if the child exits zero, retaining raw
+> logs, child status and validation errors. Runtime/input fingerprints remain
+> outside frame timing. No native solver or material implementation changed.
+>
+> Validation: 67 repository script tests passed; all five registered workloads
+> passed three-frame GPU smoke runs. The small default 30-frame workload and an
+> 11-frame MAS run also passed, with completion/convergence, no iteration-limit
+> hits and stable pre/post runtime/input hashes. These are execution checks,
+> not a new performance baseline or speedup claim. Zero-byte/API/workflow-pin
+> checks and both repositories' diff checks passed. Ignored evidence:
+> `output/benchmark-runs/`, `output/benchmark-*-smoke.log`,
+> `output/benchmark-small-full.log`, `output/benchmark-mas-eleven.log`,
+> `output/benchmark-repository-tests.log`. No native rebuild was needed.
 
 > **PR #502 Eigen 5 header dependency (2026-10-20)**: Linux XMake uses Eigen
 > 5.0.1 and caught the BW formula header relying on callers to include
@@ -1920,3 +2096,21 @@ regression).
   repository contracts 48/48, portable Python tests 80 passed / 1 skipped, the
   real Python 3.14 CUDA doctor probe, and the complete documentation build all
   passed.
+# BVH scene-bounds contribution preparation (2026-10-18)
+
+The focused scene-bounds fix was prepared against `ac89e100`. Bounds initialization is ordered before the reduction, inactive
+lanes participate with neutral values, and signed zero uses IEEE sign-bit
+ordering. The three BVH variants have a shared CPU bounds oracle. This is a
+correctness prerequisite for matched optimization comparisons; validation is
+recorded separately from historical performance results.
+
+# CUDA test-oracle correction (2026-10-18)
+
+The LBVH point-query CPU oracle returned an Eigen cast expression referring
+to a destroyed temporary. A host-only AddressSanitizer reproduction reports
+stack-use-after-scope. Returning a concrete `Vector3` fixes the lifetime;
+the existing bunny section then matches 101,802 CPU/GPU point candidates.
+No BVH implementation or overlap predicate changed. This is a test-only
+correction: no production tolerance, algorithm, graph mode or parallel
+accumulation order was changed.
+
