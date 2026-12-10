@@ -171,7 +171,7 @@ void Muscle::do_compute_energy(FEM3DExtraConstitution::ComputeEnergyInfo& info)
     int  n = (int)info.indices().size();
     if(n > 0)
     {
-        k<<<cuda_tool::best_grid_dim(n, k), cuda_tool::best_block_dim(k), 0, nullptr>>>(
+        k<<<cuda_tool::best_grid_dim(n, k), cuda_tool::best_block_dim(k), 0, info.stream()>>>(
             passive_coeffs.cview(),
             active_coeffs.cview(),
             directions.cview(),
@@ -191,7 +191,7 @@ void Muscle::do_compute_gradient_hessian(FEM3DExtraConstitution::ComputeGradient
     int  n = (int)info.indices().size();
     if(n > 0)
     {
-        k<<<cuda_tool::best_grid_dim(n, k), cuda_tool::best_block_dim(k), 0, nullptr>>>(
+        k<<<cuda_tool::best_grid_dim(n, k), cuda_tool::best_block_dim(k), 0, info.stream()>>>(
             passive_coeffs.cview(),
             active_coeffs.cview(),
             directions.cview(),

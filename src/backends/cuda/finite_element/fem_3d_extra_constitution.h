@@ -88,6 +88,9 @@ class FEM3DExtraConstitution : public FiniteElementExtraConstitution
 
         auto energies() const noexcept { return m_base_info->energies(); }
 
+        // Stream for every launch of the energy.
+        cudaStream_t stream() const noexcept { return m_base_info->stream(); }
+
       private:
         FiniteElementExtraConstitution::ComputeEnergyInfo* m_base_info = nullptr;
     };
@@ -109,6 +112,7 @@ class FEM3DExtraConstitution : public FiniteElementExtraConstitution
         }
         auto gradients() const noexcept { return m_base_info->gradients(); }
         auto hessians() const noexcept { return m_base_info->hessians(); }
+        cudaStream_t stream() const noexcept { return m_base_info->stream(); }
 
       private:
         FiniteElementExtraConstitution::ComputeGradientHessianInfo* m_base_info = nullptr;
